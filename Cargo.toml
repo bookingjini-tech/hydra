@@ -1,0 +1,42 @@
+[package]
+name = "hydra"
+version = "0.1.0"
+edition = "2021"
+description = "Local-first dev observability. Zero config. Just works."
+license = "MIT"
+
+[dependencies]
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+
+# Web server
+axum = { version = "0.7", features = ["ws"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["cors", "fs"] }
+
+# OTLP / OpenTelemetry (using pre-built proto crates)
+tonic = "0.12"
+prost = "0.13"
+prost-types = "0.13"
+opentelemetry-proto = { version = "0.27", features = ["gen-tonic", "logs", "trace"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Utils
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+parking_lot = "0.12"
+dashmap = "6"
+anyhow = "1"
+hex = "0.4"
+
+# Embedded UI
+rust-embed = { version = "8", features = ["axum"] }
+mime_guess = "2"
+
+[build-dependencies]
+# No build deps needed - using opentelemetry-proto crate
