@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const VERSION = require('../package.json').version;
-const REPO = 'bookingjini-tech/hydra'; // TODO: Update with actual repo
+const REPO = 'bookingjini-tech/hydra';
 
 const PLATFORMS = {
     'darwin-x64': 'hydra-darwin-x64',

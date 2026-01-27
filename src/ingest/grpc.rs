@@ -1,5 +1,6 @@
 //! OTLP gRPC server implementation
 
+use crate::api::{is_auth_enabled, validate_ingest_key};
 use crate::ingest::convert::{convert_log, convert_span};
 use crate::proto::{
     ExportLogsServiceRequest, ExportLogsServiceResponse, ExportTraceServiceRequest,
@@ -24,6 +25,40 @@ pub async fn serve(addr: SocketAddr, store: Store) -> Result<(), tonic::transpor
         .await
 }
 
+/// Extract and validate ingest key from gRPC metadata
+fn validate_request_key<T>(request: &Request<T>) -> Result<(), Status> {
+    // Skip validation if auth is not enabled
+    if !is_auth_enabled() {
+        return Ok(());
+    }
+
+    let metadata = request.metadata();
+    
+    // Try "authorization" header first (standard)
+    let auth_value = metadata
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+        .or_else(|| {
+            // Also try "x-api-key" as fallback
+            metadata.get("x-api-key").and_then(|v| v.to_str().ok())
+        });
+
+    let key = match auth_value {
+        Some(v) if v.starts_with("Bearer ") => &v[7..],
+        Some(v) => v,
+        None => {
+            return Err(Status::unauthenticated(
+                "Missing authorization. Use 'authorization: Bearer <key>' or 'x-api-key: <key>'",
+            ));
+        }
+    };
+
+    match validate_ingest_key(key) {
+        Some(_key_id) => Ok(()),
+        None => Err(Status::unauthenticated("Invalid or revoked ingest key")),
+    }
+}
+
 struct TraceServiceImpl {
     store: Store,
 }
@@ -34,6 +69,9 @@ impl TraceService for TraceServiceImpl {
         &self,
         request: Request<ExportTraceServiceRequest>,
     ) -> Result<Response<ExportTraceServiceResponse>, Status> {
+        // Validate ingest key
+        validate_request_key(&request)?;
+        
         let req = request.into_inner();
 
         for resource_spans in &req.resource_spans {
@@ -68,6 +106,9 @@ impl LogsService for LogsServiceImpl {
         &self,
         request: Request<ExportLogsServiceRequest>,
     ) -> Result<Response<ExportLogsServiceResponse>, Status> {
+        // Validate ingest key
+        validate_request_key(&request)?;
+        
         let req = request.into_inner();
 
         for resource_logs in &req.resource_logs {

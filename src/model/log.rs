@@ -1,20 +1,28 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use utoipa::ToSchema;
 
 /// Internal log record representation
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct LogRecord {
+    /// Log timestamp
     pub timestamp: DateTime<Utc>,
+    /// Service that generated this log
     pub service_name: String,
+    /// Log severity level
     pub severity: Severity,
+    /// Log message body
     pub body: String,
+    /// Associated trace ID (if any)
     pub trace_id: Option<String>,
+    /// Associated span ID (if any)
     pub span_id: Option<String>,
+    /// Additional attributes
     pub attributes: HashMap<String, String>,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, ToSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Severity {
     Trace,

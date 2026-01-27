@@ -1,148 +1,103 @@
 #![allow(dead_code)]
 
-use crate::model::{LogRecord, Service, Severity, Span, StatusCode};
-use crate::storage::RingBuffer;
-use chrono::Utc;
-use dashmap::DashMap;
-use parking_lot::RwLock;
+use crate::model::{LogRecord, Service, Span};
+use crate::storage::backend::{LogQuery, StorageBackend, TraceQuery};
+use crate::storage::memory::MemoryBackend;
 use std::sync::Arc;
 
-const MAX_SPANS: usize = 10_000;
-const MAX_LOGS: usize = 50_000;
-
-/// Thread-safe in-memory store
+/// Thread-safe store that wraps a StorageBackend
 #[derive(Clone)]
 pub struct Store {
-    inner: Arc<StoreInner>,
-}
-
-struct StoreInner {
-    spans: RwLock<RingBuffer<Span>>,
-    logs: RwLock<RingBuffer<LogRecord>>,
-    services: DashMap<String, Service>,
-    /// trace_id -> spans for quick lookup
-    traces: DashMap<String, Vec<Span>>,
+    backend: Arc<dyn StorageBackend>,
 }
 
 impl Store {
+    /// Create a new store with the default MemoryBackend
     pub fn new() -> Self {
         Self {
-            inner: Arc::new(StoreInner {
-                spans: RwLock::new(RingBuffer::new(MAX_SPANS)),
-                logs: RwLock::new(RingBuffer::new(MAX_LOGS)),
-                services: DashMap::new(),
-                traces: DashMap::new(),
-            }),
+            backend: Arc::new(MemoryBackend::new()),
         }
     }
 
+    /// Create a store with a specific backend
+    pub fn with_backend(backend: Arc<dyn StorageBackend>) -> Self {
+        Self { backend }
+    }
+
+    /// Get the underlying backend (for flush on shutdown, etc.)
+    pub fn backend(&self) -> &Arc<dyn StorageBackend> {
+        &self.backend
+    }
+
     pub fn insert_span(&self, span: Span) {
-        let service_name = span.service_name.clone();
-        let trace_id = span.trace_id.clone();
-        let is_error = span.status.code == StatusCode::Error;
-
-        // Update service stats
-        self.inner
-            .services
-            .entry(service_name.clone())
-            .and_modify(|s| {
-                s.last_seen = Utc::now();
-                s.span_count += 1;
-                if is_error {
-                    s.error_count += 1;
-                }
-            })
-            .or_insert_with(|| {
-                let mut svc = Service::new(service_name);
-                svc.span_count = 1;
-                if is_error {
-                    svc.error_count = 1;
-                }
-                svc
-            });
-
-        // Add to trace index
-        self.inner
-            .traces
-            .entry(trace_id)
-            .or_default()
-            .push(span.clone());
-
-        // Add to ring buffer
-        self.inner.spans.write().push(span);
+        let backend = self.backend.clone();
+        tokio::spawn(async move {
+            if let Err(e) = backend.insert_span(span).await {
+                tracing::error!("Failed to insert span: {}", e);
+            }
+        });
     }
 
     pub fn insert_log(&self, log: LogRecord) {
-        let service_name = log.service_name.clone();
-        let is_error = log.severity >= Severity::Error;
-
-        // Update service stats
-        self.inner
-            .services
-            .entry(service_name.clone())
-            .and_modify(|s| {
-                s.last_seen = Utc::now();
-                s.log_count += 1;
-                if is_error {
-                    s.error_count += 1;
-                }
-            })
-            .or_insert_with(|| {
-                let mut svc = Service::new(service_name);
-                svc.log_count = 1;
-                if is_error {
-                    svc.error_count = 1;
-                }
-                svc
-            });
-
-        self.inner.logs.write().push(log);
+        let backend = self.backend.clone();
+        tokio::spawn(async move {
+            if let Err(e) = backend.insert_log(log).await {
+                tracing::error!("Failed to insert log: {}", e);
+            }
+        });
     }
 
-    pub fn get_recent_spans(&self, limit: usize) -> Vec<Span> {
-        self.inner
-            .spans
-            .read()
-            .to_vec_rev()
-            .into_iter()
-            .take(limit)
-            .collect()
+    pub async fn get_recent_spans(&self, limit: usize) -> Vec<Span> {
+        let query = TraceQuery {
+            service: None,
+            from: None,
+            to: None,
+            limit,
+            min_duration_ms: None,
+            status_error: None,
+        };
+        self.backend.query_traces(query).await.unwrap_or_default()
     }
 
-    pub fn get_recent_logs(&self, limit: usize) -> Vec<LogRecord> {
-        self.inner
-            .logs
-            .read()
-            .to_vec_rev()
-            .into_iter()
-            .take(limit)
-            .collect()
+    pub async fn get_recent_logs(&self, limit: usize) -> Vec<LogRecord> {
+        let query = LogQuery {
+            service: None,
+            from: None,
+            to: None,
+            limit,
+            severity: None,
+            trace_id: None,
+            search: None,
+        };
+        self.backend.query_logs(query).await.unwrap_or_default()
     }
 
-    pub fn get_trace(&self, trace_id: &str) -> Option<Vec<Span>> {
-        self.inner.traces.get(trace_id).map(|v| v.clone())
+    pub async fn query_traces(&self, query: TraceQuery) -> Vec<Span> {
+        self.backend.query_traces(query).await.unwrap_or_default()
     }
 
-    pub fn get_logs_for_trace(&self, trace_id: &str) -> Vec<LogRecord> {
-        self.inner
-            .logs
-            .read()
-            .iter()
-            .filter(|log| log.trace_id.as_deref() == Some(trace_id))
-            .cloned()
-            .collect()
+    pub async fn query_logs(&self, query: LogQuery) -> Vec<LogRecord> {
+        self.backend.query_logs(query).await.unwrap_or_default()
     }
 
-    pub fn get_services(&self) -> Vec<Service> {
-        self.inner
-            .services
-            .iter()
-            .map(|entry| entry.value().clone())
-            .collect()
+    pub async fn get_trace(&self, trace_id: &str) -> Option<Vec<Span>> {
+        self.backend.get_trace(trace_id).await.ok().flatten()
     }
 
-    pub fn get_service(&self, name: &str) -> Option<Service> {
-        self.inner.services.get(name).map(|s| s.clone())
+    pub async fn get_logs_for_trace(&self, trace_id: &str) -> Vec<LogRecord> {
+        self.backend.get_logs_for_trace(trace_id).await.unwrap_or_default()
+    }
+
+    pub async fn get_services(&self) -> Vec<Service> {
+        self.backend.get_services().await.unwrap_or_default()
+    }
+
+    pub async fn get_service(&self, name: &str) -> Option<Service> {
+        self.backend.get_service(name).await.ok().flatten()
+    }
+
+    pub async fn flush(&self) -> anyhow::Result<()> {
+        self.backend.flush().await
     }
 }
 
@@ -155,7 +110,7 @@ impl Default for Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{SpanKind, SpanStatus};
+    use crate::model::{SpanKind, SpanStatus, StatusCode, Severity};
     use chrono::Utc;
     use std::collections::HashMap;
 
@@ -194,109 +149,119 @@ mod tests {
         }
     }
 
-    #[test]
-    fn test_insert_and_retrieve_span() {
+    #[tokio::test]
+    async fn test_insert_and_retrieve_span() {
         let store = Store::new();
         let span = make_span("trace-1", "span-1", "api-gateway", false);
 
         store.insert_span(span.clone());
+        tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-        let spans = store.get_recent_spans(10);
+        let spans = store.get_recent_spans(10).await;
         assert_eq!(spans.len(), 1);
         assert_eq!(spans[0].trace_id, "trace-1");
     }
 
-    #[test]
-    fn test_insert_and_retrieve_log() {
+    #[tokio::test]
+    async fn test_insert_and_retrieve_log() {
         let store = Store::new();
         let log = make_log("api-gateway", Severity::Info, None);
 
         store.insert_log(log);
+        tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-        let logs = store.get_recent_logs(10);
+        let logs = store.get_recent_logs(10).await;
         assert_eq!(logs.len(), 1);
         assert_eq!(logs[0].service_name, "api-gateway");
     }
 
-    #[test]
-    fn test_service_auto_discovery() {
+    #[tokio::test]
+    async fn test_service_auto_discovery() {
         let store = Store::new();
 
         store.insert_span(make_span("t1", "s1", "service-a", false));
         store.insert_span(make_span("t2", "s2", "service-b", false));
         store.insert_log(make_log("service-a", Severity::Info, None));
+        tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-        let services = store.get_services();
+        let services = store.get_services().await;
         assert_eq!(services.len(), 2);
 
-        let svc_a = store.get_service("service-a").unwrap();
+        let svc_a = store.get_service("service-a").await.unwrap();
         assert_eq!(svc_a.span_count, 1);
         assert_eq!(svc_a.log_count, 1);
     }
 
-    #[test]
-    fn test_error_counting() {
+    #[tokio::test]
+    async fn test_error_counting() {
         let store = Store::new();
 
         store.insert_span(make_span("t1", "s1", "api", false));
         store.insert_span(make_span("t2", "s2", "api", true)); // error
         store.insert_log(make_log("api", Severity::Error, None)); // error
+        tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-        let svc = store.get_service("api").unwrap();
+        let svc = store.get_service("api").await.unwrap();
         assert_eq!(svc.span_count, 2);
         assert_eq!(svc.error_count, 2); // 1 span error + 1 log error
     }
 
-    #[test]
-    fn test_trace_lookup() {
+    #[tokio::test]
+    async fn test_trace_lookup() {
         let store = Store::new();
 
         store.insert_span(make_span("trace-abc", "span-1", "svc", false));
         store.insert_span(make_span("trace-abc", "span-2", "svc", false));
         store.insert_span(make_span("trace-xyz", "span-3", "svc", false));
+        tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-        let trace = store.get_trace("trace-abc").unwrap();
+        let trace = store.get_trace("trace-abc").await.unwrap();
         assert_eq!(trace.len(), 2);
 
-        assert!(store.get_trace("nonexistent").is_none());
+        assert!(store.get_trace("nonexistent").await.is_none());
     }
 
-    #[test]
-    fn test_logs_for_trace() {
+    #[tokio::test]
+    async fn test_logs_for_trace() {
         let store = Store::new();
 
         store.insert_log(make_log("svc", Severity::Info, Some("trace-123")));
         store.insert_log(make_log("svc", Severity::Warn, Some("trace-123")));
         store.insert_log(make_log("svc", Severity::Info, Some("trace-456")));
         store.insert_log(make_log("svc", Severity::Info, None));
+        tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-        let logs = store.get_logs_for_trace("trace-123");
+        let logs = store.get_logs_for_trace("trace-123").await;
         assert_eq!(logs.len(), 2);
     }
 
-    #[test]
-    fn test_recent_order_newest_first() {
+    #[tokio::test]
+    async fn test_recent_order_newest_first() {
         let store = Store::new();
 
         store.insert_span(make_span("t1", "first", "svc", false));
+        tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
         store.insert_span(make_span("t2", "second", "svc", false));
+        tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
         store.insert_span(make_span("t3", "third", "svc", false));
+        tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-        let spans = store.get_recent_spans(10);
+        let spans = store.get_recent_spans(10).await;
         assert_eq!(spans[0].span_id, "third");
         assert_eq!(spans[1].span_id, "second");
         assert_eq!(spans[2].span_id, "first");
     }
 
-    #[test]
-    fn test_limit_parameter() {
+    #[tokio::test]
+    async fn test_limit_parameter() {
         let store = Store::new();
 
         for i in 0..10 {
             store.insert_span(make_span(&format!("t{}", i), &format!("s{}", i), "svc", false));
         }
+        tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
 
-        let spans = store.get_recent_spans(3);
+        let spans = store.get_recent_spans(3).await;
         assert_eq!(spans.len(), 3);
     }
 }

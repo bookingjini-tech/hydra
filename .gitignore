@@ -21,3 +21,5 @@ examples/python-fastapi/venv/
 # Examples - Node
 examples/node-express/node_modules/
 examples/node-express/package-lock.json
+Hydra Production-Ready Observability Platform.md
+task.md

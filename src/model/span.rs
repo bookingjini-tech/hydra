@@ -3,24 +3,36 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use utoipa::ToSchema;
 
 /// Internal span representation
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct Span {
+    /// Unique trace identifier
     pub trace_id: String,
+    /// Unique span identifier
     pub span_id: String,
+    /// Parent span ID (None for root spans)
     pub parent_span_id: Option<String>,
+    /// Operation name
     pub name: String,
+    /// Service that generated this span
     pub service_name: String,
+    /// Span kind
     pub kind: SpanKind,
+    /// Start timestamp
     pub start_time: DateTime<Utc>,
+    /// End timestamp
     pub end_time: DateTime<Utc>,
+    /// Duration in milliseconds
     pub duration_ms: f64,
+    /// Span status
     pub status: SpanStatus,
+    /// Additional attributes
     pub attributes: HashMap<String, String>,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, ToSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum SpanKind {
     Internal,
@@ -30,13 +42,15 @@ pub enum SpanKind {
     Consumer,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, ToSchema)]
 pub struct SpanStatus {
+    /// Status code
     pub code: StatusCode,
+    /// Optional status message
     pub message: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, ToSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum StatusCode {
     Unset,

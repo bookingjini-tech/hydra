@@ -1,7 +1,11 @@
 //! HTTP API and Web UI
 
 mod handlers;
+mod keys;
+mod openapi;
 mod routes;
+
+pub use keys::{validate_ingest_key, is_auth_enabled};
 
 use crate::storage::Store;
 use std::net::SocketAddr;
