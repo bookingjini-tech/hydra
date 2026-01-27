@@ -1,0 +1,23 @@
+# Rust
+/target/
+Cargo.lock
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Examples - Python
+examples/python-fastapi/__pycache__/
+examples/python-fastapi/*.pyc
+examples/python-fastapi/.venv/
+examples/python-fastapi/venv/
+
+# Examples - Node
+examples/node-express/node_modules/
+examples/node-express/package-lock.json

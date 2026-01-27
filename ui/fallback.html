@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hydra - Local Dev Observability</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        .container { max-width: 600px; text-align: center; }
+        h1 { font-size: 3rem; margin-bottom: 1rem; color: #00d4aa; }
+        p { font-size: 1.1rem; line-height: 1.6; margin-bottom: 1.5rem; color: #888; }
+        .status { 
+            background: #1a1a1a; 
+            border-radius: 8px; 
+            padding: 1.5rem; 
+            margin: 2rem 0;
+            border: 1px solid #333;
+        }
+        .status h2 { color: #00d4aa; margin-bottom: 1rem; }
+        .endpoint { 
+            font-family: monospace; 
+            background: #252525; 
+            padding: 0.5rem 1rem; 
+            border-radius: 4px;
+            margin: 0.5rem 0;
+            display: inline-block;
+        }
+        a { color: #00d4aa; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐉 Hydra</h1>
+        <p>Local-first dev observability. Zero config. Just works.</p>
+        
+        <div class="status">
+            <h2>✓ Server Running</h2>
+            <p>OTLP endpoint ready at:</p>
+            <div class="endpoint">grpc://localhost:4317</div>
+            <p style="margin-top: 1rem;">Point your OpenTelemetry SDK here and start seeing data.</p>
+        </div>
+
+        <div class="status">
+            <h2>API Endpoints</h2>
+            <p><a href="/api/services">/api/services</a> - List discovered services</p>
+            <p><a href="/api/spans">/api/spans</a> - Recent spans</p>
+            <p><a href="/api/logs">/api/logs</a> - Recent logs</p>
+            <p><a href="/health">/health</a> - Health check</p>
+        </div>
+
+        <p style="margin-top: 2rem; font-size: 0.9rem;">
+            Full UI coming soon. For now, use the API endpoints above.
+        </p>
+    </div>
+</body>
+</html>

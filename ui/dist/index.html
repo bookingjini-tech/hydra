@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hydra</title>
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --bg-secondary: #111;
+            --bg-tertiary: #1a1a1a;
+            --border: #222;
+            --text: #e0e0e0;
+            --text-muted: #666;
+            --accent: #fff;
+            --error: #ff4444;
+            --warn: #ffaa00;
+            --success: #44ff88;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 20px; }
+        
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 16px 0;
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 100;
+        }
+        .header-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .logo {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+        .logo span { color: var(--text-muted); font-weight: 400; }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 4px;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .tab {
+            padding: 8px 16px;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.15s;
+        }
+        .tab:hover { color: var(--text); }
+        .tab.active {
+            color: var(--accent);
+            border-color: var(--border);
+            background: var(--bg-secondary);
+        }
+        .tab-count {
+            margin-left: 6px;
+            color: var(--text-muted);
+            font-size: 10px;
+        }
+        
+        .filter-container {
+            margin-left: auto;
+        }
+        .service-filter {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 6px 12px;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            min-width: 150px;
+        }
+        .service-filter:hover {
+            border-color: var(--text-muted);
+        }
+        .service-filter:focus {
+            outline: none;
+            border-color: var(--text-muted);
+        }
+        .service-filter option {
+            background: var(--bg-secondary);
+            color: var(--text);
+        }
+        
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+            padding: 20px 0;
+        }
+        .service-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .service-card:hover { border-color: var(--text-muted); }
+        .service-name {
+            font-weight: 500;
+            margin-bottom: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .service-stats {
+            display: flex;
+            gap: 16px;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+        .stat-error { color: var(--error); }
+        
+        .feed { padding: 20px 0; }
+        .feed-header {
+            display: grid;
+            grid-template-columns: 90px 120px 1fr 80px;
+            gap: 16px;
+            padding: 8px 12px;
+            color: var(--text-muted);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+        .feed-item {
+            display: grid;
+            grid-template-columns: 90px 120px 1fr 80px;
+            gap: 16px;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: background 0.1s;
+            align-items: center;
+        }
+        .feed-item:hover { background: var(--bg-secondary); }
+        .feed-time { color: var(--text-muted); font-size: 11px; }
+        .feed-service { 
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .feed-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .feed-duration { text-align: right; color: var(--text-muted); }
+        .feed-item.error .feed-name { color: var(--error); }
+        .feed-item.error .feed-duration { color: var(--error); }
+        
+        .severity {
+            display: inline-block;
+            padding: 2px 6px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-right: 8px;
+        }
+        .severity-error, .severity-fatal { color: var(--error); }
+        .severity-warn { color: var(--warn); }
+        .severity-info { color: var(--text-muted); }
+        .severity-debug, .severity-trace { color: var(--text-muted); opacity: 0.6; }
+        
+        .trace-view { display: none; padding: 20px 0; }
+        .trace-view.active { display: block; }
+        .trace-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+        .trace-title { font-size: 14px; }
+        .trace-id {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-family: monospace;
+        }
+        .back-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 6px 12px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 11px;
+        }
+        .back-btn:hover { border-color: var(--text-muted); }
+        
+        .trace-section {
+            margin-bottom: 24px;
+        }
+        .trace-section h3 {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .span-row {
+            display: grid;
+            grid-template-columns: 200px 1fr 80px;
+            gap: 16px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+        }
+        .span-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 12px;
+        }
+        .span-bar-container {
+            height: 20px;
+            position: relative;
+            background: var(--bg-secondary);
+        }
+        .span-bar {
+            position: absolute;
+            height: 100%;
+            background: var(--text-muted);
+            min-width: 2px;
+        }
+        .span-row.error .span-bar { background: var(--error); }
+        .span-row.error .span-name { color: var(--error); }
+        .span-duration {
+            text-align: right;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+        
+        .log-row {
+            display: grid;
+            grid-template-columns: 90px 60px 1fr;
+            gap: 12px;
+            padding: 6px 0;
+            font-size: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .log-time { color: var(--text-muted); font-size: 11px; }
+        .log-body { 
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+        .empty h2 {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+        .empty code {
+            display: inline-block;
+            background: var(--bg-secondary);
+            padding: 8px 16px;
+            margin-top: 16px;
+            border: 1px solid var(--border);
+        }
+        
+        .trace-badge {
+            font-size: 10px;
+            color: var(--text-muted);
+            background: var(--bg-secondary);
+            padding: 2px 6px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container header-inner">
+            <div class="logo">
+                <span class="status-dot"></span>
+                hydra <span>local observability</span>
+            </div>
+            <div class="header-stats" id="header-stats"></div>
+        </div>
+    </header>
+    
+    <main class="container">
+        <div class="tabs">
+            <button class="tab active" data-tab="traces">Traces<span class="tab-count" id="trace-count"></span></button>
+            <button class="tab" data-tab="logs">Logs<span class="tab-count" id="log-count"></span></button>
+            <button class="tab" data-tab="services">Services<span class="tab-count" id="service-count"></span></button>
+            <div class="filter-container" id="filter-container" style="display: none;">
+                <select id="service-filter" class="service-filter">
+                    <option value="">All Services</option>
+                </select>
+            </div>
+        </div>
+        
+        <div id="content"></div>
+        
+        <div class="trace-view" id="trace-view">
+            <div class="trace-header">
+                <div>
+                    <div class="trace-title" id="trace-title">Trace Details</div>
+                    <div class="trace-id" id="trace-id"></div>
+                </div>
+                <button class="back-btn" onclick="hideTrace()">← Back</button>
+            </div>
+            <div class="trace-section">
+                <h3>Spans (Waterfall)</h3>
+                <div id="trace-spans"></div>
+            </div>
+            <div class="trace-section">
+                <h3>Related Logs</h3>
+                <div id="trace-logs"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentTab = 'traces';
+        let spans = [];
+        let logs = [];
+        let services = [];
+        let viewingTrace = null;
+        let selectedService = '';
+        
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentTab = tab.dataset.tab;
+                viewingTrace = null;
+                render();
+            });
+        });
+        
+        document.getElementById('service-filter').addEventListener('change', (e) => {
+            selectedService = e.target.value;
+            render();
+        });
+        
+        async function fetchData() {
+            try {
+                const [spansRes, logsRes, servicesRes] = await Promise.all([
+                    fetch('/api/spans?limit=100'),
+                    fetch('/api/logs?limit=100'),
+                    fetch('/api/services')
+                ]);
+                spans = await spansRes.json();
+                logs = await logsRes.json();
+                services = await servicesRes.json();
+                
+                if (!viewingTrace) {
+                    render();
+                }
+                updateHeaderStats();
+            } catch (e) {
+                console.error('Fetch error:', e);
+            }
+        }
+        
+        function updateHeaderStats() {
+            const totalErrors = services.reduce((sum, s) => sum + s.error_count, 0);
+            const traces = getUniqueTraces();
+            
+            document.getElementById('header-stats').innerHTML = 
+                `<span style="color: var(--text-muted)">${traces.length} traces · ${logs.length} logs${totalErrors > 0 ? ` · <span style="color: var(--error)">${totalErrors} errors</span>` : ''}</span>`;
+            
+            document.getElementById('trace-count').textContent = traces.length || '';
+            document.getElementById('log-count').textContent = logs.length || '';
+            document.getElementById('service-count').textContent = services.length || '';
+            
+            // Update service filter dropdown
+            updateServiceFilter();
+        }
+        
+        function updateServiceFilter() {
+            const filter = document.getElementById('service-filter');
+            const currentValue = filter.value;
+            
+            // Get unique service names
+            const serviceNames = services.map(s => s.name).sort();
+            
+            // Rebuild options
+            filter.innerHTML = '<option value="">All Services</option>' + 
+                serviceNames.map(name => 
+                    `<option value="${name}" ${name === currentValue ? 'selected' : ''}>${name}</option>`
+                ).join('');
+        }
+        
+        // Group spans by trace_id to get unique traces
+        function getUniqueTraces() {
+            const traceMap = new Map();
+            
+            for (const span of spans) {
+                if (!traceMap.has(span.trace_id)) {
+                    traceMap.set(span.trace_id, {
+                        trace_id: span.trace_id,
+                        root_span: span,
+                        span_count: 1,
+                        start_time: span.start_time,
+                        total_duration: span.duration_ms,
+                        has_error: span.status.code === 'error',
+                        services: new Set([span.service_name])
+                    });
+                } else {
+                    const trace = traceMap.get(span.trace_id);
+                    trace.span_count++;
+                    trace.total_duration += span.duration_ms;
+                    trace.services.add(span.service_name);
+                    if (span.status.code === 'error') trace.has_error = true;
+                    // Use earliest span as root
+                    if (new Date(span.start_time) < new Date(trace.start_time)) {
+                        trace.start_time = span.start_time;
+                        trace.root_span = span;
+                    }
+                }
+            }
+            
+            return Array.from(traceMap.values()).sort((a, b) => 
+                new Date(b.start_time) - new Date(a.start_time)
+            );
+        }
+        
+        function render() {
+            const content = document.getElementById('content');
+            document.getElementById('trace-view').classList.remove('active');
+            content.style.display = 'block';
+            
+            // Show/hide filter based on tab
+            const filterContainer = document.getElementById('filter-container');
+            filterContainer.style.display = (currentTab === 'traces' || currentTab === 'logs') ? 'block' : 'none';
+            
+            if (currentTab === 'traces') {
+                renderTraces(content);
+            } else if (currentTab === 'services') {
+                renderServices(content);
+            } else if (currentTab === 'logs') {
+                renderLogs(content);
+            }
+            
+            updateHeaderStats();
+        }
+        
+        function renderTraces(container) {
+            let traces = getUniqueTraces();
+            
+            // Filter by selected service
+            if (selectedService) {
+                traces = traces.filter(t => t.services.has(selectedService));
+            }
+            
+            if (traces.length === 0) {
+                container.innerHTML = `
+                    <div class="empty">
+                        <h2>${selectedService ? `No traces for ${selectedService}` : 'Waiting for traces...'}</h2>
+                        ${!selectedService ? `<p>Point your OpenTelemetry SDK at this endpoint:</p>
+                        <code>OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317</code>` : ''}
+                    </div>`;
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="feed">
+                    <div class="feed-header">
+                        <div>Time</div>
+                        <div>Service</div>
+                        <div>Operation</div>
+                        <div>Duration</div>
+                    </div>
+                    ${traces.map(trace => `
+                        <div class="feed-item ${trace.has_error ? 'error' : ''}" onclick="showTrace('${trace.trace_id}')">
+                            <div class="feed-time">${formatTime(trace.start_time)}</div>
+                            <div class="feed-service">${Array.from(trace.services).join(', ')}</div>
+                            <div class="feed-name">
+                                ${trace.root_span.name}
+                                ${trace.span_count > 1 ? `<span class="trace-badge">${trace.span_count} spans</span>` : ''}
+                            </div>
+                            <div class="feed-duration">${trace.total_duration.toFixed(1)}ms</div>
+                        </div>
+                    `).join('')}
+                </div>`;
+        }
+        
+        function renderServices(container) {
+            if (services.length === 0) {
+                container.innerHTML = `<div class="empty"><h2>No services discovered yet</h2></div>`;
+                return;
+            }
+            
+            container.innerHTML = `<div class="services-grid">${services.map(svc => `
+                <div class="service-card">
+                    <div class="service-name">${svc.name}</div>
+                    <div class="service-stats">
+                        <span>${svc.span_count} spans</span>
+                        <span>${svc.log_count} logs</span>
+                        ${svc.error_count > 0 ? `<span class="stat-error">${svc.error_count} errors</span>` : ''}
+                    </div>
+                </div>
+            `).join('')}</div>`;
+        }
+        
+        function renderLogs(container) {
+            let filteredLogs = logs;
+            
+            // Filter by selected service
+            if (selectedService) {
+                filteredLogs = logs.filter(l => l.service_name === selectedService);
+            }
+            
+            if (filteredLogs.length === 0) {
+                container.innerHTML = `<div class="empty"><h2>${selectedService ? `No logs for ${selectedService}` : 'No logs yet'}</h2></div>`;
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="feed">
+                    <div class="feed-header">
+                        <div>Time</div>
+                        <div>Service</div>
+                        <div>Message</div>
+                        <div></div>
+                    </div>
+                    ${filteredLogs.map(log => `
+                        <div class="feed-item ${log.severity === 'error' || log.severity === 'fatal' ? 'error' : ''}" 
+                             ${log.trace_id ? `onclick="showTrace('${log.trace_id}')"` : ''}
+                             style="${log.trace_id ? '' : 'cursor: default'}">
+                            <div class="feed-time">${formatTime(log.timestamp)}</div>
+                            <div class="feed-service">${log.service_name}</div>
+                            <div class="feed-name">
+                                <span class="severity severity-${log.severity}">${log.severity}</span>
+                                ${escapeHtml(log.body)}
+                            </div>
+                            <div class="feed-duration">${log.trace_id ? '→ trace' : ''}</div>
+                        </div>
+                    `).join('')}
+                </div>`;
+        }
+        
+        async function showTrace(traceId) {
+            try {
+                viewingTrace = traceId;
+                
+                const res = await fetch(`/api/traces/${traceId}`);
+                
+                if (!res.ok) {
+                    alert('Trace not found. It may have been evicted from memory.');
+                    viewingTrace = null;
+                    return;
+                }
+                
+                const trace = await res.json();
+                
+                document.getElementById('content').style.display = 'none';
+                const traceView = document.getElementById('trace-view');
+                traceView.classList.add('active');
+                
+                // Find root span name for title
+                const rootSpan = trace.spans.length > 0 ? trace.spans[0] : null;
+                document.getElementById('trace-title').textContent = rootSpan ? rootSpan.name : 'Trace Details';
+                document.getElementById('trace-id').textContent = traceId;
+                
+                // Render spans waterfall
+                if (trace.spans.length > 0) {
+                    const minStart = Math.min(...trace.spans.map(s => new Date(s.start_time).getTime()));
+                    const maxEnd = Math.max(...trace.spans.map(s => new Date(s.end_time).getTime()));
+                    const totalDuration = maxEnd - minStart || 1;
+                    
+                    document.getElementById('trace-spans').innerHTML = trace.spans.map(span => {
+                        const start = new Date(span.start_time).getTime();
+                        const left = ((start - minStart) / totalDuration) * 100;
+                        const width = Math.max((span.duration_ms / totalDuration) * 100, 0.5);
+                        return `
+                            <div class="span-row ${span.status.code === 'error' ? 'error' : ''}">
+                                <div class="span-name" title="${span.service_name}: ${span.name}">${span.name}</div>
+                                <div class="span-bar-container">
+                                    <div class="span-bar" style="left: ${left}%; width: ${width}%"></div>
+                                </div>
+                                <div class="span-duration">${span.duration_ms.toFixed(1)}ms</div>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    document.getElementById('trace-spans').innerHTML = 
+                        '<div style="color: var(--text-muted); padding: 12px 0;">No spans recorded for this trace</div>';
+                }
+                
+                // Render logs
+                document.getElementById('trace-logs').innerHTML = trace.logs.length > 0 
+                    ? trace.logs.map(log => `
+                        <div class="log-row">
+                            <div class="log-time">${formatTime(log.timestamp)}</div>
+                            <div class="severity severity-${log.severity}">${log.severity}</div>
+                            <div class="log-body">${escapeHtml(log.body)}</div>
+                        </div>
+                    `).join('')
+                    : '<div style="color: var(--text-muted)">No logs for this trace</div>';
+                    
+            } catch (e) {
+                console.error('Failed to load trace:', e);
+                viewingTrace = null;
+            }
+        }
+        
+        function hideTrace() {
+            viewingTrace = null;
+            document.getElementById('trace-view').classList.remove('active');
+            document.getElementById('content').style.display = 'block';
+        }
+        
+        function formatTime(iso) {
+            const d = new Date(iso);
+            return d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        fetchData();
+        setInterval(fetchData, 2000);
+    </script>
+</body>
+</html>

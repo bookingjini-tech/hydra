@@ -1,0 +1,8 @@
+services:
+  hydra:
+    build: .
+    ports:
+      - "8080:8080"   # Web UI
+      - "4317:4317"   # OTLP gRPC
+    environment:
+      - RUST_LOG=info
