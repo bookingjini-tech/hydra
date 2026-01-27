@@ -1,0 +1,39 @@
+{
+  "name": "hydra-dev",
+  "version": "0.1.0",
+  "description": "Local-first dev observability. Zero config. Just works.",
+  "bin": {
+    "hydra": "./bin/cli.js",
+    "hydra-dev": "./bin/cli.js"
+  },
+  "scripts": {
+    "postinstall": "node scripts/install.js"
+  },
+  "keywords": [
+    "observability",
+    "tracing",
+    "logging",
+    "opentelemetry",
+    "otlp",
+    "devtools",
+    "debugging"
+  ],
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/user/hydra"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ]
+}
