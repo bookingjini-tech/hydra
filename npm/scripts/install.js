@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const VERSION = require('../package.json').version;
-const REPO = 'user/hydra'; // TODO: Update with actual repo
+const REPO = 'bookingjini-tech/hydra'; // TODO: Update with actual repo
 
 const PLATFORMS = {
     'darwin-x64': 'hydra-darwin-x64',
@@ -89,7 +89,7 @@ async function install() {
         }
         
         console.log('Hydra installed successfully!');
-        console.log('Run: npx hydra-dev');
+        console.log('Run: npx @hotelkite/hydra');
     } catch (err) {
         console.error('Failed to download Hydra binary:', err.message);
         console.error('');

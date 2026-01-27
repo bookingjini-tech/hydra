@@ -1,21 +1,21 @@
-# hydra-dev
+# @hotelkite/hydra
 
 Local-first dev observability. Zero config. Just works.
 
 ## Install
 
 ```bash
-npm install -g hydra-dev
+npm install -g @hotelkite/hydra
 ```
 
 ## Usage
 
 ```bash
 # Start Hydra
-hydra-dev
+hydra
 
 # Or use npx (no install needed)
-npx hydra-dev
+npx @hotelkite/hydra
 ```
 
 Then open http://localhost:8080
