@@ -1,8 +1,8 @@
 [package]
 name = "hydra"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Local-first dev observability. Zero config. Just works."
+description = "Lightweight production observability. Single binary. S3 persistence."
 license = "MIT"
 
 [dependencies]
@@ -37,6 +37,39 @@ hex = "0.4"
 # Embedded UI
 rust-embed = { version = "8", features = ["axum"] }
 mime_guess = "2"
+
+# Interactive CLI
+dialoguer = "0.11"
+console = "0.15"
+
+# Config & Keys
+directories = "5"
+argon2 = "0.5"
+rand = "0.8"
+base64 = "0.22"
+
+# S3 & Parquet (for production storage)
+aws-sdk-s3 = "1"
+aws-config = "1"
+parquet = { version = "53", features = ["async"] }
+arrow = "53"
+
+# DuckDB for queries
+duckdb = { version = "1", features = ["bundled"] }
+
+# Async traits
+async-trait = "0.1"
+
+# URL parsing
+url = "2"
+
+# OpenAPI spec generation
+utoipa = { version = "5", features = ["axum_extras", "chrono"] }
+utoipa-swagger-ui = { version = "8", features = ["axum"] }
+
+# Cron scheduling for retention cleanup
+tokio-cron-scheduler = "0.13"
+dirs = "6.0.0"
 
 [build-dependencies]
 # No build deps needed - using opentelemetry-proto crate

@@ -1,4 +1,5 @@
 //! OTLP ingestion handlers
 
 pub mod grpc;
-mod convert;
+pub mod http;
+pub mod convert;

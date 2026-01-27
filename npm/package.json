@@ -1,7 +1,7 @@
 {
   "name": "@hotelkite/hydra",
-  "version": "0.1.0",
-  "description": "Local-first dev observability. Zero config. Just works.",
+  "version": "0.2.0",
+  "description": "Production-ready local observability platform. OpenTelemetry traces & logs with S3 persistence.",
   "bin": {
     "hydra": "./bin/cli.js"
   },
@@ -15,13 +15,22 @@
     "opentelemetry",
     "otlp",
     "devtools",
-    "debugging"
+    "debugging",
+    "apm",
+    "monitoring",
+    "s3",
+    "parquet",
+    "duckdb"
   ],
-  "author": "",
+  "author": "HotelKite",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/user/hydra"
+    "url": "https://github.com/bookingjini-tech/hydra"
+  },
+  "homepage": "https://github.com/bookingjini-tech/hydra#readme",
+  "bugs": {
+    "url": "https://github.com/bookingjini-tech/hydra/issues"
   },
   "engines": {
     "node": ">=16"

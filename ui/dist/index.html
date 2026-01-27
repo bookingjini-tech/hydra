@@ -3,666 +3,542 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hydra</title>
+    <title>Hydra - Observability Dashboard</title>
     <style>
-        :root {
-            --bg: #0a0a0a;
-            --bg-secondary: #111;
-            --bg-tertiary: #1a1a1a;
-            --border: #222;
-            --text: #e0e0e0;
-            --text-muted: #666;
-            --accent: #fff;
-            --error: #ff4444;
-            --warn: #ffaa00;
-            --success: #44ff88;
-        }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: 'SF Mono', 'Fira Code', monospace;
-            background: var(--bg);
-            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
             min-height: 100vh;
-            font-size: 13px;
-            line-height: 1.5;
         }
-        .container { max-width: 1400px; margin: 0 auto; padding: 0 20px; }
-        
-        header {
-            border-bottom: 1px solid var(--border);
-            padding: 16px 0;
-            position: sticky;
-            top: 0;
-            background: var(--bg);
-            z-index: 100;
-        }
-        .header-inner {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .logo {
-            font-size: 18px;
-            font-weight: 600;
-            letter-spacing: -0.5px;
-        }
-        .logo span { color: var(--text-muted); font-weight: 400; }
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            background: var(--success);
-            border-radius: 50%;
-            display: inline-block;
-            margin-right: 8px;
-            animation: pulse 2s infinite;
-        }
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-        
-        .tabs {
-            display: flex;
-            gap: 4px;
-            padding: 16px 0;
-            border-bottom: 1px solid var(--border);
-        }
-        .tab {
-            padding: 8px 16px;
-            background: transparent;
-            border: 1px solid transparent;
-            color: var(--text-muted);
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            transition: all 0.15s;
-        }
-        .tab:hover { color: var(--text); }
-        .tab.active {
-            color: var(--accent);
-            border-color: var(--border);
-            background: var(--bg-secondary);
-        }
-        .tab-count {
-            margin-left: 6px;
-            color: var(--text-muted);
-            font-size: 10px;
-        }
-        
-        .filter-container {
-            margin-left: auto;
-        }
-        .service-filter {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border);
-            color: var(--text);
-            padding: 6px 12px;
-            font-family: inherit;
-            font-size: 12px;
-            cursor: pointer;
-            min-width: 150px;
-        }
-        .service-filter:hover {
-            border-color: var(--text-muted);
-        }
-        .service-filter:focus {
-            outline: none;
-            border-color: var(--text-muted);
-        }
-        .service-filter option {
-            background: var(--bg-secondary);
-            color: var(--text);
-        }
-        
-        .services-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 12px;
-            padding: 20px 0;
-        }
-        .service-card {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border);
-            padding: 16px;
-            cursor: pointer;
-            transition: all 0.15s;
-        }
-        .service-card:hover { border-color: var(--text-muted); }
-        .service-name {
-            font-weight: 500;
-            margin-bottom: 12px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .service-stats {
-            display: flex;
-            gap: 16px;
-            color: var(--text-muted);
-            font-size: 11px;
-        }
-        .stat-error { color: var(--error); }
-        
-        .feed { padding: 20px 0; }
-        .feed-header {
-            display: grid;
-            grid-template-columns: 90px 120px 1fr 80px;
-            gap: 16px;
-            padding: 8px 12px;
-            color: var(--text-muted);
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            border-bottom: 1px solid var(--border);
-        }
-        .feed-item {
-            display: grid;
-            grid-template-columns: 90px 120px 1fr 80px;
-            gap: 16px;
-            padding: 10px 12px;
-            border-bottom: 1px solid var(--border);
-            cursor: pointer;
-            transition: background 0.1s;
-            align-items: center;
-        }
-        .feed-item:hover { background: var(--bg-secondary); }
-        .feed-time { color: var(--text-muted); font-size: 11px; }
-        .feed-service { 
-            color: var(--text-muted);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .feed-name {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .feed-duration { text-align: right; color: var(--text-muted); }
-        .feed-item.error .feed-name { color: var(--error); }
-        .feed-item.error .feed-duration { color: var(--error); }
-        
-        .severity {
-            display: inline-block;
-            padding: 2px 6px;
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-right: 8px;
-        }
-        .severity-error, .severity-fatal { color: var(--error); }
-        .severity-warn { color: var(--warn); }
-        .severity-info { color: var(--text-muted); }
-        .severity-debug, .severity-trace { color: var(--text-muted); opacity: 0.6; }
-        
-        .trace-view { display: none; padding: 20px 0; }
-        .trace-view.active { display: block; }
-        .trace-header {
+        .header {
+            background: #111;
+            border-bottom: 1px solid #222;
+            padding: 1rem 2rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--border);
-            margin-bottom: 20px;
         }
-        .trace-title { font-size: 14px; }
-        .trace-id {
-            font-size: 11px;
-            color: var(--text-muted);
-            margin-top: 4px;
-            font-family: monospace;
-        }
-        .back-btn {
+        .logo { font-size: 1.5rem; font-weight: bold; color: #00d4aa; }
+        .nav { display: flex; gap: 1rem; }
+        .nav button {
             background: transparent;
-            border: 1px solid var(--border);
-            color: var(--text);
-            padding: 6px 12px;
+            border: 1px solid #333;
+            color: #888;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
             cursor: pointer;
-            font-family: inherit;
-            font-size: 11px;
+            font-size: 0.9rem;
         }
-        .back-btn:hover { border-color: var(--text-muted); }
-        
-        .trace-section {
-            margin-bottom: 24px;
-        }
-        .trace-section h3 {
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: var(--text-muted);
-            margin-bottom: 12px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid var(--border);
-        }
-        
-        .span-row {
-            display: grid;
-            grid-template-columns: 200px 1fr 80px;
-            gap: 16px;
-            padding: 8px 0;
-            border-bottom: 1px solid var(--border);
-            align-items: center;
-        }
-        .span-name {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            font-size: 12px;
-        }
-        .span-bar-container {
-            height: 20px;
-            position: relative;
-            background: var(--bg-secondary);
-        }
-        .span-bar {
-            position: absolute;
-            height: 100%;
-            background: var(--text-muted);
-            min-width: 2px;
-        }
-        .span-row.error .span-bar { background: var(--error); }
-        .span-row.error .span-name { color: var(--error); }
-        .span-duration {
-            text-align: right;
-            color: var(--text-muted);
-            font-size: 11px;
-        }
-        
-        .log-row {
-            display: grid;
-            grid-template-columns: 90px 60px 1fr;
-            gap: 12px;
-            padding: 6px 0;
-            font-size: 12px;
-            border-bottom: 1px solid var(--border);
-        }
-        .log-time { color: var(--text-muted); font-size: 11px; }
-        .log-body { 
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        
-        .empty {
-            text-align: center;
-            padding: 60px 20px;
-            color: var(--text-muted);
-        }
-        .empty h2 {
-            font-size: 14px;
-            font-weight: 500;
-            margin-bottom: 8px;
-            color: var(--text);
-        }
-        .empty code {
-            display: inline-block;
-            background: var(--bg-secondary);
-            padding: 8px 16px;
-            margin-top: 16px;
-            border: 1px solid var(--border);
-        }
-        
-        .trace-badge {
-            font-size: 10px;
-            color: var(--text-muted);
-            background: var(--bg-secondary);
-            padding: 2px 6px;
-            border-radius: 2px;
-        }
+        .nav button.active, .nav button:hover { background: #1a1a1a; color: #00d4aa; border-color: #00d4aa; }
+        .main { display: flex; height: calc(100vh - 60px); }
+        .sidebar { width: 250px; background: #111; border-right: 1px solid #222; padding: 1rem; overflow-y: auto; }
+        .content { flex: 1; padding: 1.5rem; overflow-y: auto; }
+        .section-title { color: #666; font-size: 0.75rem; text-transform: uppercase; margin: 1rem 0 0.5rem; }
+        .service-item { padding: 0.75rem; border-radius: 6px; cursor: pointer; margin-bottom: 0.25rem; }
+        .service-item:hover { background: #1a1a1a; }
+        .service-item.active { background: #1a2a25; border-left: 3px solid #00d4aa; }
+        .service-name { font-weight: 500; }
+        .service-stats { font-size: 0.8rem; color: #666; margin-top: 0.25rem; }
+        .card { background: #111; border: 1px solid #222; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem; }
+        .card-title { font-weight: 600; }
+        .badge { font-size: 0.7rem; padding: 0.2rem 0.5rem; border-radius: 4px; background: #1a1a1a; }
+        .badge.error, .badge.Error { background: #3a1a1a; color: #ff6b6b; }
+        .badge.ok, .badge.Ok { background: #1a3a2a; color: #00d4aa; }
+        .trace-row { display: flex; align-items: center; padding: 0.75rem; border-bottom: 1px solid #1a1a1a; cursor: pointer; }
+        .trace-row:hover { background: #151515; }
+        .trace-name { flex: 1; }
+        .trace-service { color: #00d4aa; font-size: 0.85rem; margin-right: 1rem; min-width: 120px; }
+        .trace-duration { color: #888; font-size: 0.85rem; min-width: 80px; text-align: right; }
+        .trace-time { color: #555; font-size: 0.8rem; min-width: 100px; text-align: right; }
     </style>
 </head>
 <body>
-    <header>
-        <div class="container header-inner">
-            <div class="logo">
-                <span class="status-dot"></span>
-                hydra <span>local observability</span>
-            </div>
-            <div class="header-stats" id="header-stats"></div>
+    <div class="header">
+        <div class="logo">🐉 Hydra</div>
+        <div class="nav">
+            <button class="active" data-view="traces">Traces</button>
+            <button data-view="logs">Logs</button>
+            <button data-view="settings">⚙️</button>
         </div>
-    </header>
-    
-    <main class="container">
-        <div class="tabs">
-            <button class="tab active" data-tab="traces">Traces<span class="tab-count" id="trace-count"></span></button>
-            <button class="tab" data-tab="logs">Logs<span class="tab-count" id="log-count"></span></button>
-            <button class="tab" data-tab="services">Services<span class="tab-count" id="service-count"></span></button>
-            <div class="filter-container" id="filter-container" style="display: none;">
-                <select id="service-filter" class="service-filter">
-                    <option value="">All Services</option>
-                </select>
-            </div>
+    </div>
+    <div class="main">
+        <div class="sidebar" id="sidebar">
+            <div class="section-title">Services</div>
+            <div id="services-list">Enter admin key first</div>
         </div>
-        
-        <div id="content"></div>
-        
-        <div class="trace-view" id="trace-view">
-            <div class="trace-header">
-                <div>
-                    <div class="trace-title" id="trace-title">Trace Details</div>
-                    <div class="trace-id" id="trace-id"></div>
-                </div>
-                <button class="back-btn" onclick="hideTrace()">← Back</button>
-            </div>
-            <div class="trace-section">
-                <h3>Spans (Waterfall)</h3>
-                <div id="trace-spans"></div>
-            </div>
-            <div class="trace-section">
-                <h3>Related Logs</h3>
-                <div id="trace-logs"></div>
-            </div>
+        <div class="content" id="content">
+            <div id="login-view"></div>
+            <div id="traces-view" style="display:none"></div>
+            <div id="logs-view" style="display:none"></div>
+            <div id="settings-view" style="display:none"></div>
+            <div id="detail-view" style="display:none"></div>
         </div>
-    </main>
-
+    </div>
+    <style>
+        .log-row { padding: 0.5rem 0.75rem; border-bottom: 1px solid #1a1a1a; font-family: monospace; font-size: 0.85rem; cursor: pointer; }
+        .log-row:hover { background: #151515; }
+        .log-row.error { background: #1a1010; }
+        .log-row.warn { background: #1a1a10; }
+        .log-severity { display: inline-block; width: 50px; font-weight: bold; }
+        .log-severity.ERROR, .log-severity.Error { color: #ff6b6b; }
+        .log-severity.WARN, .log-severity.Warn { color: #ffaa00; }
+        .log-severity.INFO, .log-severity.Info { color: #00d4aa; }
+        .log-severity.DEBUG, .log-severity.Debug { color: #888; }
+        .log-service { color: #00d4aa; margin: 0 0.5rem; }
+        .log-body { color: #ccc; }
+        .input-group { margin-bottom: 1rem; }
+        .input-group label { display: block; margin-bottom: 0.5rem; color: #888; font-size: 0.9rem; }
+        .input-group input, .input-group select { width: 100%; padding: 0.75rem; background: #1a1a1a; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-family: inherit; }
+        .input-group input[type="datetime-local"] { color-scheme: dark; }
+        .btn { background: #00d4aa; color: #000; border: none; padding: 0.75rem 1.5rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .btn:hover { background: #00b894; }
+        .btn-secondary { background: #333; color: #e0e0e0; }
+        .btn-danger { background: #ff4444; }
+        .btn-danger:hover { background: #cc3333; }
+        .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+        .empty-state { text-align: center; padding: 3rem; color: #666; }
+        .refresh-btn { background: transparent; border: 1px solid #333; color: #888; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; }
+        .refresh-btn:hover { border-color: #00d4aa; color: #00d4aa; }
+        .keys-list { margin-top: 1rem; }
+        .key-item { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #1a1a1a; border-radius: 6px; margin-bottom: 0.5rem; }
+        .key-name { font-weight: 500; }
+        .key-value { font-family: monospace; color: #666; font-size: 0.85rem; }
+        .login-container { max-width: 400px; margin: 3rem auto; }
+        .error-msg { color: #ff6b6b; margin-top: 0.5rem; font-size: 0.9rem; }
+        .auth-status { font-size: 0.8rem; color: #666; margin-left: 1rem; }
+        .auth-status.ok { color: #00d4aa; }
+        .filters { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem; }
+        .filters .input-group { margin-bottom: 0; flex: 1; min-width: 150px; }
+        .filters .input-group input { padding: 0.5rem; }
+        .detail-panel { background: #111; border: 1px solid #222; border-radius: 8px; }
+        .detail-header { padding: 1rem; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+        .detail-content { padding: 1rem; }
+        .detail-section { margin-bottom: 1.5rem; }
+        .detail-section-title { color: #00d4aa; font-size: 0.8rem; text-transform: uppercase; margin-bottom: 0.5rem; }
+        .detail-row { display: flex; padding: 0.5rem 0; border-bottom: 1px solid #1a1a1a; }
+        .detail-label { color: #666; width: 140px; flex-shrink: 0; }
+        .detail-value { color: #e0e0e0; word-break: break-all; font-family: monospace; font-size: 0.9rem; }
+        .attr-table { width: 100%; font-size: 0.85rem; }
+        .attr-table td { padding: 0.4rem 0; border-bottom: 1px solid #1a1a1a; }
+        .attr-table td:first-child { color: #888; width: 40%; }
+        .span-tree { margin-top: 1rem; }
+        .span-item { padding: 0.5rem; margin-left: 1rem; border-left: 2px solid #333; cursor: pointer; }
+        .span-item:hover { background: #1a1a1a; }
+        .span-item.root { margin-left: 0; border-left: 2px solid #00d4aa; }
+        .span-item.error { border-left-color: #ff6b6b; }
+        .span-name { font-weight: 500; }
+        .span-meta { font-size: 0.8rem; color: #666; margin-top: 0.25rem; }
+        .log-detail-body { background: #0a0a0a; padding: 1rem; border-radius: 6px; font-family: monospace; white-space: pre-wrap; word-break: break-all; }
+    </style>
     <script>
-        let currentTab = 'traces';
-        let spans = [];
-        let logs = [];
-        let services = [];
-        let viewingTrace = null;
-        let selectedService = '';
-        
-        document.querySelectorAll('.tab').forEach(tab => {
-            tab.addEventListener('click', () => {
-                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-                tab.classList.add('active');
-                currentTab = tab.dataset.tab;
-                viewingTrace = null;
-                render();
-            });
-        });
-        
-        document.getElementById('service-filter').addEventListener('change', (e) => {
-            selectedService = e.target.value;
-            render();
-        });
-        
-        async function fetchData() {
-            try {
-                const [spansRes, logsRes, servicesRes] = await Promise.all([
-                    fetch('/api/spans?limit=100'),
-                    fetch('/api/logs?limit=100'),
-                    fetch('/api/services')
-                ]);
-                spans = await spansRes.json();
-                logs = await logsRes.json();
-                services = await servicesRes.json();
-                
-                if (!viewingTrace) {
-                    render();
-                }
-                updateHeaderStats();
-            } catch (e) {
-                console.error('Fetch error:', e);
-            }
+        let currentView = 'login';
+        let selectedService = null;
+        let adminKey = localStorage.getItem('hydra_admin_key') || '';
+        let isAuthenticated = false;
+        let dateFrom = '';
+        let dateTo = '';
+
+        async function apiFetch(url, options = {}) {
+            const headers = { ...options.headers, 'Authorization': `Bearer ${adminKey}` };
+            return fetch(url, { ...options, headers });
         }
-        
-        function updateHeaderStats() {
-            const totalErrors = services.reduce((sum, s) => sum + s.error_count, 0);
-            const traces = getUniqueTraces();
-            
-            document.getElementById('header-stats').innerHTML = 
-                `<span style="color: var(--text-muted)">${traces.length} traces · ${logs.length} logs${totalErrors > 0 ? ` · <span style="color: var(--error)">${totalErrors} errors</span>` : ''}</span>`;
-            
-            document.getElementById('trace-count').textContent = traces.length || '';
-            document.getElementById('log-count').textContent = logs.length || '';
-            document.getElementById('service-count').textContent = services.length || '';
-            
-            // Update service filter dropdown
-            updateServiceFilter();
-        }
-        
-        function updateServiceFilter() {
-            const filter = document.getElementById('service-filter');
-            const currentValue = filter.value;
-            
-            // Get unique service names
-            const serviceNames = services.map(s => s.name).sort();
-            
-            // Rebuild options
-            filter.innerHTML = '<option value="">All Services</option>' + 
-                serviceNames.map(name => 
-                    `<option value="${name}" ${name === currentValue ? 'selected' : ''}>${name}</option>`
-                ).join('');
-        }
-        
-        // Group spans by trace_id to get unique traces
-        function getUniqueTraces() {
-            const traceMap = new Map();
-            
-            for (const span of spans) {
-                if (!traceMap.has(span.trace_id)) {
-                    traceMap.set(span.trace_id, {
-                        trace_id: span.trace_id,
-                        root_span: span,
-                        span_count: 1,
-                        start_time: span.start_time,
-                        total_duration: span.duration_ms,
-                        has_error: span.status.code === 'error',
-                        services: new Set([span.service_name])
-                    });
-                } else {
-                    const trace = traceMap.get(span.trace_id);
-                    trace.span_count++;
-                    trace.total_duration += span.duration_ms;
-                    trace.services.add(span.service_name);
-                    if (span.status.code === 'error') trace.has_error = true;
-                    // Use earliest span as root
-                    if (new Date(span.start_time) < new Date(trace.start_time)) {
-                        trace.start_time = span.start_time;
-                        trace.root_span = span;
-                    }
-                }
-            }
-            
-            return Array.from(traceMap.values()).sort((a, b) => 
-                new Date(b.start_time) - new Date(a.start_time)
-            );
-        }
-        
-        function render() {
-            const content = document.getElementById('content');
-            document.getElementById('trace-view').classList.remove('active');
-            content.style.display = 'block';
-            
-            // Show/hide filter based on tab
-            const filterContainer = document.getElementById('filter-container');
-            filterContainer.style.display = (currentTab === 'traces' || currentTab === 'logs') ? 'block' : 'none';
-            
-            if (currentTab === 'traces') {
-                renderTraces(content);
-            } else if (currentTab === 'services') {
-                renderServices(content);
-            } else if (currentTab === 'logs') {
-                renderLogs(content);
-            }
-            
-            updateHeaderStats();
-        }
-        
-        function renderTraces(container) {
-            let traces = getUniqueTraces();
-            
-            // Filter by selected service
-            if (selectedService) {
-                traces = traces.filter(t => t.services.has(selectedService));
-            }
-            
-            if (traces.length === 0) {
-                container.innerHTML = `
-                    <div class="empty">
-                        <h2>${selectedService ? `No traces for ${selectedService}` : 'Waiting for traces...'}</h2>
-                        ${!selectedService ? `<p>Point your OpenTelemetry SDK at this endpoint:</p>
-                        <code>OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317</code>` : ''}
-                    </div>`;
-                return;
-            }
-            
-            container.innerHTML = `
-                <div class="feed">
-                    <div class="feed-header">
-                        <div>Time</div>
-                        <div>Service</div>
-                        <div>Operation</div>
-                        <div>Duration</div>
-                    </div>
-                    ${traces.map(trace => `
-                        <div class="feed-item ${trace.has_error ? 'error' : ''}" onclick="showTrace('${trace.trace_id}')">
-                            <div class="feed-time">${formatTime(trace.start_time)}</div>
-                            <div class="feed-service">${Array.from(trace.services).join(', ')}</div>
-                            <div class="feed-name">
-                                ${trace.root_span.name}
-                                ${trace.span_count > 1 ? `<span class="trace-badge">${trace.span_count} spans</span>` : ''}
-                            </div>
-                            <div class="feed-duration">${trace.total_duration.toFixed(1)}ms</div>
-                        </div>
-                    `).join('')}
-                </div>`;
-        }
-        
-        function renderServices(container) {
-            if (services.length === 0) {
-                container.innerHTML = `<div class="empty"><h2>No services discovered yet</h2></div>`;
-                return;
-            }
-            
-            container.innerHTML = `<div class="services-grid">${services.map(svc => `
-                <div class="service-card">
-                    <div class="service-name">${svc.name}</div>
-                    <div class="service-stats">
-                        <span>${svc.span_count} spans</span>
-                        <span>${svc.log_count} logs</span>
-                        ${svc.error_count > 0 ? `<span class="stat-error">${svc.error_count} errors</span>` : ''}
-                    </div>
-                </div>
-            `).join('')}</div>`;
-        }
-        
-        function renderLogs(container) {
-            let filteredLogs = logs;
-            
-            // Filter by selected service
-            if (selectedService) {
-                filteredLogs = logs.filter(l => l.service_name === selectedService);
-            }
-            
-            if (filteredLogs.length === 0) {
-                container.innerHTML = `<div class="empty"><h2>${selectedService ? `No logs for ${selectedService}` : 'No logs yet'}</h2></div>`;
-                return;
-            }
-            
-            container.innerHTML = `
-                <div class="feed">
-                    <div class="feed-header">
-                        <div>Time</div>
-                        <div>Service</div>
-                        <div>Message</div>
-                        <div></div>
-                    </div>
-                    ${filteredLogs.map(log => `
-                        <div class="feed-item ${log.severity === 'error' || log.severity === 'fatal' ? 'error' : ''}" 
-                             ${log.trace_id ? `onclick="showTrace('${log.trace_id}')"` : ''}
-                             style="${log.trace_id ? '' : 'cursor: default'}">
-                            <div class="feed-time">${formatTime(log.timestamp)}</div>
-                            <div class="feed-service">${log.service_name}</div>
-                            <div class="feed-name">
-                                <span class="severity severity-${log.severity}">${log.severity}</span>
-                                ${escapeHtml(log.body)}
-                            </div>
-                            <div class="feed-duration">${log.trace_id ? '→ trace' : ''}</div>
-                        </div>
-                    `).join('')}
-                </div>`;
-        }
-        
-        async function showTrace(traceId) {
-            try {
-                viewingTrace = traceId;
-                
-                const res = await fetch(`/api/traces/${traceId}`);
-                
-                if (!res.ok) {
-                    alert('Trace not found. It may have been evicted from memory.');
-                    viewingTrace = null;
+
+        document.querySelectorAll('.nav button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!isAuthenticated && btn.dataset.view !== 'settings') {
+                    showView('login');
                     return;
                 }
-                
-                const trace = await res.json();
-                
-                document.getElementById('content').style.display = 'none';
-                const traceView = document.getElementById('trace-view');
-                traceView.classList.add('active');
-                
-                // Find root span name for title
-                const rootSpan = trace.spans.length > 0 ? trace.spans[0] : null;
-                document.getElementById('trace-title').textContent = rootSpan ? rootSpan.name : 'Trace Details';
-                document.getElementById('trace-id').textContent = traceId;
-                
-                // Render spans waterfall
-                if (trace.spans.length > 0) {
-                    const minStart = Math.min(...trace.spans.map(s => new Date(s.start_time).getTime()));
-                    const maxEnd = Math.max(...trace.spans.map(s => new Date(s.end_time).getTime()));
-                    const totalDuration = maxEnd - minStart || 1;
-                    
-                    document.getElementById('trace-spans').innerHTML = trace.spans.map(span => {
-                        const start = new Date(span.start_time).getTime();
-                        const left = ((start - minStart) / totalDuration) * 100;
-                        const width = Math.max((span.duration_ms / totalDuration) * 100, 0.5);
-                        return `
-                            <div class="span-row ${span.status.code === 'error' ? 'error' : ''}">
-                                <div class="span-name" title="${span.service_name}: ${span.name}">${span.name}</div>
-                                <div class="span-bar-container">
-                                    <div class="span-bar" style="left: ${left}%; width: ${width}%"></div>
-                                </div>
-                                <div class="span-duration">${span.duration_ms.toFixed(1)}ms</div>
-                            </div>
-                        `;
-                    }).join('');
-                } else {
-                    document.getElementById('trace-spans').innerHTML = 
-                        '<div style="color: var(--text-muted); padding: 12px 0;">No spans recorded for this trace</div>';
-                }
-                
-                // Render logs
-                document.getElementById('trace-logs').innerHTML = trace.logs.length > 0 
-                    ? trace.logs.map(log => `
-                        <div class="log-row">
-                            <div class="log-time">${formatTime(log.timestamp)}</div>
-                            <div class="severity severity-${log.severity}">${log.severity}</div>
-                            <div class="log-body">${escapeHtml(log.body)}</div>
+                document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentView = btn.dataset.view;
+                showView(currentView);
+            });
+        });
+
+        function showView(view) {
+            document.getElementById('login-view').style.display = view === 'login' ? 'block' : 'none';
+            document.getElementById('traces-view').style.display = view === 'traces' ? 'block' : 'none';
+            document.getElementById('logs-view').style.display = view === 'logs' ? 'block' : 'none';
+            document.getElementById('settings-view').style.display = view === 'settings' ? 'block' : 'none';
+            document.getElementById('detail-view').style.display = view === 'detail' ? 'block' : 'none';
+            if (view === 'login') renderLogin();
+            if (view === 'traces') loadTraces();
+            if (view === 'logs') loadLogs();
+            if (view === 'settings') renderSettings();
+        }
+
+        function renderLogin() {
+            document.getElementById('login-view').innerHTML = `
+                <div class="login-container">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">🔐 Authentication Required</span></div>
+                        <p style="color:#666;margin-bottom:1rem;font-size:0.9rem">
+                            Enter your admin key to access the dashboard.
+                        </p>
+                        <div class="input-group">
+                            <label>Admin Key</label>
+                            <input type="password" id="login-key-input" value="${adminKey}" placeholder="hydra_admin_..." onkeypress="if(event.key==='Enter')tryLogin()">
                         </div>
-                    `).join('')
-                    : '<div style="color: var(--text-muted)">No logs for this trace</div>';
-                    
-            } catch (e) {
-                console.error('Failed to load trace:', e);
-                viewingTrace = null;
+                        <div id="login-error" class="error-msg"></div>
+                        <button class="btn" onclick="tryLogin()">Login</button>
+                    </div>
+                </div>`;
+        }
+
+        async function tryLogin() {
+            const key = document.getElementById('login-key-input').value;
+            if (!key) { document.getElementById('login-error').textContent = 'Please enter an admin key'; return; }
+            adminKey = key;
+            try {
+                const res = await apiFetch('/api/services');
+                if (res.status === 401) { document.getElementById('login-error').textContent = 'Invalid admin key'; isAuthenticated = false; return; }
+                localStorage.setItem('hydra_admin_key', adminKey);
+                isAuthenticated = true;
+                document.querySelectorAll('.nav button')[0].click();
+                loadServices();
+            } catch (e) { document.getElementById('login-error').textContent = 'Connection error'; }
+        }
+
+        async function loadServices() {
+            if (!isAuthenticated) return;
+            try {
+                const res = await apiFetch('/api/services');
+                if (res.status === 401) { isAuthenticated = false; showView('login'); return; }
+                const services = await res.json();
+                const list = document.getElementById('services-list');
+                if (services.length === 0) { list.innerHTML = '<div class="empty-state">No services yet</div>'; return; }
+                list.innerHTML = services.map(s => `
+                    <div class="service-item ${selectedService === s.name ? 'active' : ''}" onclick="selectService('${s.name}')">
+                        <div class="service-name">${s.name}</div>
+                        <div class="service-stats">${s.span_count} spans · ${s.error_count} errors</div>
+                    </div>
+                `).join('');
+            } catch (e) { document.getElementById('services-list').innerHTML = '<div class="empty-state">Error</div>'; }
+        }
+
+        function selectService(name) {
+            selectedService = selectedService === name ? null : name;
+            loadServices();
+            if (currentView === 'traces') loadTraces();
+            if (currentView === 'logs') loadLogs();
+        }
+
+        function buildQueryUrl(base, params) {
+            const url = new URL(base, window.location.origin);
+            for (const [k, v] of Object.entries(params)) {
+                if (v) url.searchParams.set(k, v);
             }
+            return url.toString();
         }
-        
-        function hideTrace() {
-            viewingTrace = null;
-            document.getElementById('trace-view').classList.remove('active');
-            document.getElementById('content').style.display = 'block';
+
+        async function loadTraces() {
+            if (!isAuthenticated) return;
+            const container = document.getElementById('traces-view');
+            const url = buildQueryUrl('/api/traces', {
+                limit: 50,
+                service: selectedService,
+                from: dateFrom ? new Date(dateFrom).toISOString() : '',
+                to: dateTo ? new Date(dateTo).toISOString() : ''
+            });
+            container.innerHTML = `
+                <div class="filters">
+                    <div class="input-group">
+                        <label>From</label>
+                        <input type="datetime-local" id="trace-from" value="${dateFrom}" onchange="dateFrom=this.value;loadTraces()">
+                    </div>
+                    <div class="input-group">
+                        <label>To</label>
+                        <input type="datetime-local" id="trace-to" value="${dateTo}" onchange="dateTo=this.value;loadTraces()">
+                    </div>
+                    <button class="btn btn-sm btn-secondary" onclick="dateFrom='';dateTo='';loadTraces()">Clear</button>
+                    <button class="refresh-btn" onclick="loadTraces()">↻ Refresh</button>
+                </div>
+                <div class="card" id="traces-list"><div class="empty-state">Loading...</div></div>`;
+            try {
+                const res = await apiFetch(url);
+                if (res.status === 401) { isAuthenticated = false; showView('login'); return; }
+                const traces = await res.json();
+                const listEl = document.getElementById('traces-list');
+                if (traces.length === 0) { listEl.innerHTML = '<div class="empty-state">No traces found</div>'; return; }
+                listEl.innerHTML = `<div class="card-header"><span class="card-title">Traces (${traces.length})</span></div>` +
+                    traces.map(t => `
+                        <div class="trace-row" onclick="showTraceDetail('${t.trace_id}')">
+                            <span class="trace-service">${t.service_name}</span>
+                            <span class="trace-name">${escapeHtml(t.name)}</span>
+                            <span class="badge ${t.status.code}">${t.status.code}</span>
+                            <span class="trace-duration">${t.duration_ms.toFixed(1)}ms</span>
+                            <span class="trace-time">${formatTime(t.start_time)}</span>
+                        </div>
+                    `).join('');
+            } catch (e) { document.getElementById('traces-list').innerHTML = '<div class="empty-state">Error loading traces</div>'; }
         }
-        
-        function formatTime(iso) {
-            const d = new Date(iso);
-            return d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        async function loadLogs() {
+            if (!isAuthenticated) return;
+            const container = document.getElementById('logs-view');
+            const url = buildQueryUrl('/api/logs', {
+                limit: 100,
+                service: selectedService,
+                from: dateFrom ? new Date(dateFrom).toISOString() : '',
+                to: dateTo ? new Date(dateTo).toISOString() : ''
+            });
+            container.innerHTML = `
+                <div class="filters">
+                    <div class="input-group">
+                        <label>From</label>
+                        <input type="datetime-local" id="log-from" value="${dateFrom}" onchange="dateFrom=this.value;loadLogs()">
+                    </div>
+                    <div class="input-group">
+                        <label>To</label>
+                        <input type="datetime-local" id="log-to" value="${dateTo}" onchange="dateTo=this.value;loadLogs()">
+                    </div>
+                    <button class="btn btn-sm btn-secondary" onclick="dateFrom='';dateTo='';loadLogs()">Clear</button>
+                    <button class="refresh-btn" onclick="loadLogs()">↻ Refresh</button>
+                </div>
+                <div class="card" id="logs-list"><div class="empty-state">Loading...</div></div>`;
+            try {
+                const res = await apiFetch(url);
+                if (res.status === 401) { isAuthenticated = false; showView('login'); return; }
+                const logs = await res.json();
+                const listEl = document.getElementById('logs-list');
+                if (logs.length === 0) { listEl.innerHTML = '<div class="empty-state">No logs found</div>'; return; }
+                listEl.innerHTML = `<div class="card-header"><span class="card-title">Logs (${logs.length})</span></div>` +
+                    logs.map((l, i) => `
+                        <div class="log-row ${l.severity === 'Error' ? 'error' : l.severity === 'Warn' ? 'warn' : ''}" onclick="showLogDetail(${i})">
+                            <span class="log-severity ${l.severity}">${l.severity}</span>
+                            <span class="log-service">[${l.service_name}]</span>
+                            <span class="log-body">${escapeHtml(truncate(l.body, 100))}</span>
+                        </div>
+                    `).join('');
+                window._logsCache = logs;
+            } catch (e) { document.getElementById('logs-list').innerHTML = '<div class="empty-state">Error loading logs</div>'; }
         }
-        
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+
+        async function showTraceDetail(traceId) {
+            const container = document.getElementById('detail-view');
+            showView('detail');
+            container.innerHTML = '<div class="card"><div class="empty-state">Loading trace...</div></div>';
+            try {
+                const res = await apiFetch(`/api/traces/${traceId}`);
+                if (!res.ok) { container.innerHTML = '<div class="card"><div class="empty-state">Trace not found</div></div>'; return; }
+                const spans = await res.json();
+                if (!spans || spans.length === 0) { container.innerHTML = '<div class="card"><div class="empty-state">No spans found</div></div>'; return; }
+                const rootSpan = spans.find(s => !s.parent_span_id) || spans[0];
+                container.innerHTML = `
+                    <div class="detail-panel">
+                        <div class="detail-header">
+                            <div>
+                                <span class="card-title">${escapeHtml(rootSpan.name)}</span>
+                                <span class="badge ${rootSpan.status.code}" style="margin-left:0.5rem">${rootSpan.status.code}</span>
+                            </div>
+                            <button class="btn btn-sm btn-secondary" onclick="showView('traces')">← Back</button>
+                        </div>
+                        <div class="detail-content">
+                            <div class="detail-section">
+                                <div class="detail-section-title">Trace Info</div>
+                                <div class="detail-row"><span class="detail-label">Trace ID</span><span class="detail-value">${traceId}</span></div>
+                                <div class="detail-row"><span class="detail-label">Service</span><span class="detail-value">${rootSpan.service_name}</span></div>
+                                <div class="detail-row"><span class="detail-label">Duration</span><span class="detail-value">${rootSpan.duration_ms.toFixed(2)} ms</span></div>
+                                <div class="detail-row"><span class="detail-label">Start Time</span><span class="detail-value">${new Date(rootSpan.start_time).toLocaleString()}</span></div>
+                                <div class="detail-row"><span class="detail-label">Spans</span><span class="detail-value">${spans.length}</span></div>
+                            </div>
+                            <div class="detail-section">
+                                <div class="detail-section-title">Spans (${spans.length})</div>
+                                <div class="span-tree">${renderSpanTree(spans)}</div>
+                            </div>
+                        </div>
+                    </div>`;
+            } catch (e) { container.innerHTML = '<div class="card"><div class="empty-state">Error loading trace</div></div>'; }
         }
-        
-        fetchData();
-        setInterval(fetchData, 2000);
+
+        function renderSpanTree(spans) {
+            const byParent = {};
+            spans.forEach(s => {
+                const pid = s.parent_span_id || 'root';
+                if (!byParent[pid]) byParent[pid] = [];
+                byParent[pid].push(s);
+            });
+            function renderChildren(parentId, depth = 0) {
+                const children = byParent[parentId] || [];
+                return children.map(s => `
+                    <div class="span-item ${!s.parent_span_id ? 'root' : ''} ${s.status.code === 'Error' ? 'error' : ''}" style="margin-left:${depth * 20}px" onclick="event.stopPropagation();showSpanDetail('${s.span_id}', ${JSON.stringify(s).replace(/"/g, '&quot;')})">
+                        <div class="span-name">${escapeHtml(s.name)}</div>
+                        <div class="span-meta">${s.service_name} · ${s.duration_ms.toFixed(2)}ms · ${s.status.code}</div>
+                    </div>
+                    ${renderChildren(s.span_id, depth + 1)}
+                `).join('');
+            }
+            return renderChildren('root') || spans.map(s => `
+                <div class="span-item root ${s.status.code === 'Error' ? 'error' : ''}">
+                    <div class="span-name">${escapeHtml(s.name)}</div>
+                    <div class="span-meta">${s.service_name} · ${s.duration_ms.toFixed(2)}ms</div>
+                </div>
+            `).join('');
+        }
+
+        function showSpanDetail(spanId, span) {
+            const attrs = span.attributes || {};
+            const attrRows = Object.entries(attrs).map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(String(v))}</td></tr>`).join('') || '<tr><td colspan="2" style="color:#666">No attributes</td></tr>';
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;z-index:1000';
+            modal.onclick = () => modal.remove();
+            modal.innerHTML = `
+                <div class="detail-panel" style="max-width:600px;width:90%;max-height:80vh;overflow:auto" onclick="event.stopPropagation()">
+                    <div class="detail-header">
+                        <span class="card-title">${escapeHtml(span.name)}</span>
+                        <button class="btn btn-sm btn-secondary" onclick="this.closest('div[style*=fixed]').remove()">✕</button>
+                    </div>
+                    <div class="detail-content">
+                        <div class="detail-row"><span class="detail-label">Span ID</span><span class="detail-value">${span.span_id}</span></div>
+                        <div class="detail-row"><span class="detail-label">Parent ID</span><span class="detail-value">${span.parent_span_id || '(root)'}</span></div>
+                        <div class="detail-row"><span class="detail-label">Service</span><span class="detail-value">${span.service_name}</span></div>
+                        <div class="detail-row"><span class="detail-label">Kind</span><span class="detail-value">${span.kind}</span></div>
+                        <div class="detail-row"><span class="detail-label">Duration</span><span class="detail-value">${span.duration_ms.toFixed(2)} ms</span></div>
+                        <div class="detail-row"><span class="detail-label">Status</span><span class="detail-value"><span class="badge ${span.status.code}">${span.status.code}</span> ${span.status.message || ''}</span></div>
+                        <div class="detail-row"><span class="detail-label">Start</span><span class="detail-value">${new Date(span.start_time).toLocaleString()}</span></div>
+                        <div class="detail-row"><span class="detail-label">End</span><span class="detail-value">${new Date(span.end_time).toLocaleString()}</span></div>
+                        <div class="detail-section" style="margin-top:1rem">
+                            <div class="detail-section-title">Attributes</div>
+                            <table class="attr-table">${attrRows}</table>
+                        </div>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+        }
+
+        function showLogDetail(index) {
+            const log = window._logsCache?.[index];
+            if (!log) return;
+            const attrs = log.attributes || {};
+            const attrRows = Object.entries(attrs).map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(String(v))}</td></tr>`).join('') || '<tr><td colspan="2" style="color:#666">No attributes</td></tr>';
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;z-index:1000';
+            modal.onclick = () => modal.remove();
+            modal.innerHTML = `
+                <div class="detail-panel" style="max-width:700px;width:90%;max-height:80vh;overflow:auto" onclick="event.stopPropagation()">
+                    <div class="detail-header">
+                        <span class="card-title"><span class="log-severity ${log.severity}">${log.severity}</span> Log</span>
+                        <button class="btn btn-sm btn-secondary" onclick="this.closest('div[style*=fixed]').remove()">✕</button>
+                    </div>
+                    <div class="detail-content">
+                        <div class="detail-row"><span class="detail-label">Timestamp</span><span class="detail-value">${new Date(log.timestamp).toLocaleString()}</span></div>
+                        <div class="detail-row"><span class="detail-label">Service</span><span class="detail-value">${log.service_name}</span></div>
+                        <div class="detail-row"><span class="detail-label">Severity</span><span class="detail-value"><span class="log-severity ${log.severity}">${log.severity}</span></span></div>
+                        ${log.trace_id ? `<div class="detail-row"><span class="detail-label">Trace ID</span><span class="detail-value"><a href="#" onclick="event.preventDefault();this.closest('div[style*=fixed]').remove();showTraceDetail('${log.trace_id}')" style="color:#00d4aa">${log.trace_id}</a></span></div>` : ''}
+                        ${log.span_id ? `<div class="detail-row"><span class="detail-label">Span ID</span><span class="detail-value">${log.span_id}</span></div>` : ''}
+                        <div class="detail-section" style="margin-top:1rem">
+                            <div class="detail-section-title">Message</div>
+                            <div class="log-detail-body">${escapeHtml(log.body)}</div>
+                        </div>
+                        <div class="detail-section" style="margin-top:1rem">
+                            <div class="detail-section-title">Attributes</div>
+                            <table class="attr-table">${attrRows}</table>
+                        </div>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+        }
+
+        function renderSettings() {
+            document.getElementById('settings-view').innerHTML = `
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Authentication</span></div>
+                    <p style="color:#666;margin-bottom:1rem;font-size:0.9rem">
+                        Status: <span class="auth-status ${isAuthenticated ? 'ok' : ''}">${isAuthenticated ? '✓ Authenticated' : '✗ Not authenticated'}</span>
+                    </p>
+                    <div class="input-group">
+                        <label>Admin Key</label>
+                        <input type="password" id="admin-key-input" value="${adminKey}" placeholder="hydra_admin_...">
+                    </div>
+                    <button class="btn" onclick="updateAdminKey()">Update Key</button>
+                    ${isAuthenticated ? '<button class="btn btn-secondary" style="margin-left:0.5rem" onclick="logout()">Logout</button>' : ''}
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Ingestion Keys</span>
+                        <button class="btn btn-sm" onclick="createKey()" ${!isAuthenticated ? 'disabled' : ''}>+ New Key</button>
+                    </div>
+                    <p style="color:#666;margin-bottom:1rem;font-size:0.9rem">Create keys for applications to send telemetry.</p>
+                    <div id="keys-list" class="keys-list">${isAuthenticated ? 'Loading...' : 'Login first'}</div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Endpoints</span></div>
+                    <p style="color:#666;font-size:0.9rem;margin-bottom:0.5rem">OTLP gRPC: <code>localhost:4317</code></p>
+                    <p style="color:#666;font-size:0.9rem;margin-bottom:0.5rem">OTLP HTTP: <code>localhost:4318</code></p>
+                    <p style="color:#666;font-size:0.9rem">Swagger UI: <a href="/swagger-ui" style="color:#00d4aa">/swagger-ui</a></p>
+                </div>`;
+            if (isAuthenticated) loadKeys();
+        }
+
+        async function updateAdminKey() {
+            adminKey = document.getElementById('admin-key-input').value;
+            localStorage.setItem('hydra_admin_key', adminKey);
+            await tryLogin();
+            renderSettings();
+        }
+
+        function logout() {
+            adminKey = '';
+            isAuthenticated = false;
+            localStorage.removeItem('hydra_admin_key');
+            showView('login');
+        }
+
+        async function loadKeys() {
+            const container = document.getElementById('keys-list');
+            if (!isAuthenticated) { container.innerHTML = '<div class="empty-state">Login first</div>'; return; }
+            try {
+                const res = await apiFetch('/api/keys');
+                if (res.status === 401) { container.innerHTML = '<div class="empty-state" style="color:#ff6b6b">Invalid key</div>'; return; }
+                const keys = await res.json();
+                if (keys.length === 0) { container.innerHTML = '<div class="empty-state">No ingestion keys yet</div>'; return; }
+                container.innerHTML = keys.map(k => `
+                    <div class="key-item">
+                        <div><div class="key-name">${k.name}</div><div class="key-value">${k.id.slice(0,8)}...</div></div>
+                        <button class="btn btn-danger btn-sm" onclick="deleteKey('${k.id}')">Delete</button>
+                    </div>
+                `).join('');
+            } catch (e) { container.innerHTML = '<div class="empty-state">Error</div>'; }
+        }
+
+        async function createKey() {
+            if (!isAuthenticated) return;
+            const name = prompt('Enter a name for the new key:');
+            if (!name) return;
+            try {
+                const res = await apiFetch('/api/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+                if (res.status === 401) { alert('Invalid admin key'); return; }
+                const data = await res.json();
+                alert(`Key created!\n\nSave this key - it won't be shown again:\n${data.key}`);
+                loadKeys();
+            } catch (e) { alert('Error creating key'); }
+        }
+
+        async function deleteKey(id) {
+            if (!confirm('Delete this key?')) return;
+            try { await apiFetch(`/api/keys/${id}`, { method: 'DELETE' }); loadKeys(); } catch (e) { alert('Error deleting key'); }
+        }
+
+        function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+        function truncate(str, len) { return str.length > len ? str.slice(0, len) + '...' : str; }
+        function formatTime(ts) { const d = new Date(ts); return d.toLocaleDateString() + ' ' + d.toLocaleTimeString(); }
+
+        if (adminKey) {
+            apiFetch('/api/services').then(res => {
+                if (res.ok) { isAuthenticated = true; loadServices(); showView('traces'); }
+                else { showView('login'); }
+            }).catch(() => showView('login'));
+        } else { showView('login'); }
+
+        setInterval(() => {
+            if (isAuthenticated && (currentView === 'traces' || currentView === 'logs')) {
+                loadServices();
+            }
+        }, 10000);
     </script>
 </body>
 </html>
