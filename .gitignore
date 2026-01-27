@@ -1,7 +1,8 @@
 # Rust
 /target/
 Cargo.lock
-
+plan.md
+idea.md
 # IDE
 .idea/
 .vscode/
