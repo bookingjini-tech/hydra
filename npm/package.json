@@ -1,10 +1,9 @@
 {
-  "name": "hydra-dev",
+  "name": "@hotelkite/hydra",
   "version": "0.1.0",
   "description": "Local-first dev observability. Zero config. Just works.",
   "bin": {
-    "hydra": "./bin/cli.js",
-    "hydra-dev": "./bin/cli.js"
+    "hydra": "./bin/cli.js"
   },
   "scripts": {
     "postinstall": "node scripts/install.js"

@@ -8,7 +8,7 @@ const BINARY_NAME = process.platform === 'win32' ? 'hydra.exe' : 'hydra';
 const binaryPath = path.join(__dirname, '..', 'bin', BINARY_NAME);
 
 if (!fs.existsSync(binaryPath)) {
-    console.error('Hydra binary not found. Try reinstalling: npm install -g hydra-dev');
+    console.error('Hydra binary not found. Try reinstalling: npm install -g @hotelkite/hydra');
     process.exit(1);
 }
 

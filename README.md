@@ -22,11 +22,11 @@ One command. Full observability. Traces, logs, the works.
 
 ```bash
 # No Rust? No problem.
-npx hydra-dev
+npx @hotelkite/hydra
 
 # Or install globally
-npm install -g hydra-dev
-hydra-dev
+npm install -g @hotelkite/hydra
+hydra
 
 # Or with Docker
 docker run -p 8080:8080 -p 4317:4317 ghcr.io/user/hydra
